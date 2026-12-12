@@ -1,0 +1,721 @@
+/* --- NON-CRITICAL CSS --- */
+/* These styles will be loaded from /css/style.css (relative to sources/index.html) */
+
+/* --- Background Image Styles --- */
+/* Paths are relative to this style.css file (e.g., if style.css is in sources/css/ and images are in sources/img/) */
+#bg-image-0 { background-image: url("../img/garuda-fortuna.webp"); }
+#bg-image-1 { background-image: url("../img/gara-eidolon.webp"); }
+#bg-image-2 { background-image: url("../img/heart-of-deimos-warframe.webp"); }
+#bg-image-3 { background-image: url("../img/duviri.webp"); }
+#bg-image-4 { background-image: url("../img/perita.webp"); }
+/* Add more #bg-image-X rules if you have more images */
+
+.daily-background-image {
+    position: fixed; /* Cover the whole viewport */
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    z-index: -2; /* Behind the body::before overlay */
+    /* display: none; by default, JS will make one visible */
+}
+
+:where(label) {
+    cursor: pointer;
+}
+
+[title] { /* has tooltip */
+    text-decoration: underline dotted;
+    cursor: pointer;
+}
+
+/* --- Content Box Element Styling (Non-Critical Parts) --- */
+#checklist-container h2:hover {
+    background-color: var(--section-header-hover-bg);
+}
+
+#save-info {
+    margin-top: 1rem;
+    text-align: right;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+}
+#save-info p {
+    margin-top: 0.25rem;
+}
+#save-status {
+    color: rgb(22 163 74 / 100%);
+    opacity: 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    transition: opacity 0.5s ease-in-out;
+}
+.reminder-notice {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-style: italic;
+    margin-top: 2rem;
+}
+
+footer {
+    text-align: center;
+}
+
+.footer-links {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 2rem;
+}
+.footer-links a {
+    color: var(--link-color);
+    text-decoration: underline;
+    transition: color 0.2s ease;
+    margin: 0 0.25rem;
+}
+.footer-links a:hover {
+    color: var(--link-hover-color);
+}
+.footer-links span {
+    color: var(--text-muted);
+    margin: 0 0.1rem;
+}
+
+#footer-info {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: var(--text-muted);
+    margin-top: 1rem;
+}
+.warframe-version-text {
+    margin-top: 0.25rem;
+}
+.disclaimer-text {
+    margin-top: 0.5rem;
+    padding: 0 1rem;
+}
+
+.section-content ul {
+    list-style: none;
+    margin-top: 0.5rem;
+    padding: 0;
+    min-width: 0; /* be more aggressive about prventing text cutoff on very narrow screens */
+}
+
+a.git-hash-text {
+    text-decoration: underline;
+    color: inherit;
+}
+
+/* --- Collapsible Section Styles (Non-Critical Parts) --- */
+.section-content .subtask-list {
+    margin-left: 2rem;
+    margin-top: 0.25rem;
+}
+.parent-task-header {
+    display: flex;
+    align-items: start;
+    cursor: pointer;
+    margin-bottom: 0.25rem;
+}
+.task-description {
+    color: var(--text-label);
+    flex: 1 1 0%;
+    margin-left: 0.5rem;
+    cursor: pointer;
+}
+.task-description.checked {
+    text-decoration: line-through;
+    color: var(--text-label-checked);
+}
+.task-description.unavailable {
+    cursor: not-allowed;
+}
+.task-description.unavailable .task-text {
+    font-style: italic;
+}
+.task-title {
+    font-weight: 600;
+}
+.task-ctrl-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 0.125rem;
+    margin-left: 0.25rem;
+    opacity: 0.6;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.task-ctrl-btn svg {
+    width: 1rem;
+    height: 1rem;
+}
+.task-ctrl-btn:hover {
+    opacity: 1;
+}
+.notification-toggle-btn.active {
+    color: var(--notification-btn-active-color);
+    opacity: 1;
+}
+.section-is-hidden-by-user {
+    display: none;
+}
+.hide-section-button {
+    background-color: var(--hide-section-btn-bg);
+    color: var(--hide-section-btn-text);
+    border: 1px solid var(--border-color);
+    padding: 0.125rem 0.5rem;
+    font-size: 0.75rem;
+    border-radius: 0.25rem;
+    margin-left: 0.75rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    display: none;
+}
+.hide-section-button:hover {
+    background-color: var(--hide-section-btn-hover-bg);
+}
+.hide-section-button.visible {
+    display: inline-block;
+}
+.other-countdown {
+    font-size: 0.75rem;
+    color: var(--baro-timer-color);
+    margin-left: 0.4rem;
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+}
+
+/* --- Interactive Elements (Using Variables) --- */
+input[type="checkbox"] {
+    appearance: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0.125rem 0.5rem 0.125rem 0;
+    border: 2px solid var(--checkbox-border);
+    border-radius: 0.25rem;
+    cursor: pointer;
+    position: relative;
+    transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out;
+    background-color: var(--checkbox-bg);
+    flex-shrink: 0;
+}
+input[type="checkbox"]::after {
+    position: absolute;
+    font-size: 0.8rem;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+input[type="checkbox"]:checked {
+    background-color: var(--checkbox-checked-bg);
+    border-color: var(--checkbox-checked-border);
+}
+input[type="checkbox"]:checked::after {
+    content: "✔";
+    color: var(--checkbox-check-color);
+}
+input[type="checkbox"]:indeterminate {
+    background-color: var(--checkbox-locked-bg);
+    border-color: var(--checkbox-locked-border);
+    cursor: not-allowed;
+}
+input[type="checkbox"]:indeterminate::after {
+    content: "\1F512\FE0E"; /* LOCK + VARIATION SELECTOR-15 (text presentation) */
+    color: var(--checkbox-lock-color);
+}
+.task-item {
+    display: flex;
+    align-items: start;
+    margin-bottom: 0.5rem;
+}
+.parent-task-container {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    margin-bottom: 0;
+}
+
+/* --- Buttons (Base styles, colors set below) --- */
+.menu-btn {
+    font-weight: 600;
+    padding: 0.5rem 1rem;
+    border-radius: 0.375rem;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    border: 1px solid transparent;
+    cursor: pointer;
+    line-height: 1.5;
+}
+/* Specific Button Colors (Default State) */ /* stylelint-disable declaration-block-single-line-max-declarations, @stylistic/block-opening-brace-space-before */
+#reset-daily-button:not(.confirming)        { background-color: #3b82f6; border-color: #3b82f6; color: white; }
+#reset-daily-button:not(.confirming):hover  { background-color: #2563eb; border-color: #2563eb; color: white; }
+#reset-weekly-button:not(.confirming)       { background-color: #14b8a6; border-color: #14b8a6; color: white; }
+#reset-weekly-button:not(.confirming):hover { background-color: #0d9488; border-color: #0d9488; color: white; }
+#reset-button:not(.confirming)              { background-color: #ef4444; border-color: #ef4444; color: white; }
+#reset-button:not(.confirming):hover        { background-color: #dc2626; border-color: #dc2626; color: white; }
+#unhide-tasks-button:not(.confirming)       { background-color: #8b5cf6; border-color: #8b5cf6; color: white; }
+#unhide-tasks-button:not(.confirming):hover { background-color: #7c3aed; border-color: #7c3aed; color: white; }
+/* stylelint-enable declaration-block-single-line-max-declarations, @stylistic/block-opening-brace-space-before */
+
+/* Confirmation State Styling (Applies to all reset buttons) */
+.menu-btn.confirming {
+    background-color: var(--confirm-bg);
+    border-color: var(--confirm-bg);
+    color: var(--confirm-text);
+}
+.menu-btn.confirming:hover {
+    background-color: var(--confirm-hover-bg);
+    border-color: var(--confirm-hover-bg);
+}
+
+/* Theme Toggle Button Specifics (Non-critical hover states) */
+#theme-toggle-button:hover,
+#hamburger-button:hover {
+    background-color: var(--theme-toggle-hover-bg);
+    border-color: var(--theme-toggle-hover-border);
+}
+
+/* Error Display (Non-critical hover states for buttons) */
+#error-copy-button {
+    background-color: var(--error-button-bg);
+    color: var(--error-text);
+    border: 1px solid transparent;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    border-radius: 0.25rem;
+    transition: background-color 0.2s ease;
+}
+#error-copy-button:hover { background-color: var(--error-button-hover-bg); }
+#error-close-button {
+    background: none;
+    border: none;
+    color: var(--error-text);
+    font-size: 1.5rem;
+    line-height: 1;
+    padding: 0 0.5rem;
+    opacity: 0.7;
+}
+#error-close-button:hover { opacity: 1; }
+
+/* Hamburger Menu (Non-critical hover states) */
+.menu-close-button:hover {
+    opacity: 1;
+    color: var(--menu-close-btn-hover-color);
+}
+#options-menu :is(.menu-btn, .menu-item) {
+    font-weight: 600;
+    display: block;
+    width: 100%;
+    text-align: left;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0.75rem;
+}
+#options-menu :is(.menu-btn, .menu-item):last-child {
+    margin-bottom: 0;
+}
+#options-menu .checkbox-option {
+    display: flex;
+    align-items: start;
+}
+#options-menu .language-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+#language-select {
+    color: var(--text-label);
+    background-color: var(--bg-content);
+    border: 1px solid var(--border-color);
+    border-radius: 0.25rem;
+    padding: 0.125rem 0.25rem;
+}
+
+/* Dialogs */
+dialog {
+    color: var(--text-label);
+    max-width: 52rem;
+}
+dialog::backdrop {
+    background-color: var(--backdrop-color);
+    backdrop-filter: var(--backdrop-filter);
+}
+
+dialog hr {
+    border: none;
+    border-top: 1px solid var(--menu-panel-border);
+    margin: 1rem 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    dialog {
+        --dialog-anim-duration: 0.15s;
+        --dialog-anim-easing: ease-out;
+        transition: transform var(--dialog-anim-duration) cubic-bezier(0.25, 1, 0.5, 1),
+                    opacity var(--dialog-anim-duration) var(--dialog-anim-easing),
+                    display var(--dialog-anim-duration) allow-discrete,
+                    overlay var(--dialog-anim-duration) allow-discrete;
+        transform: scale(1);
+        opacity: 1;
+        @starting-style { /* this section is necessary for the opening animation */
+            transform: scale(0.95);
+            opacity: 0;
+        }
+    }
+    dialog:not([open]) { /* this section is necessary for the closing animation (closing animation doesn't work in Firefox) */
+        transform: scale(0.95);
+        opacity: 0;
+    }
+
+    dialog::backdrop {
+        transition: background-color var(--dialog-anim-duration) var(--dialog-anim-easing),
+                    backdrop-filter var(--dialog-anim-duration) var(--dialog-anim-easing);
+        @starting-style { /* opening */
+            background-color: transparent;
+            backdrop-filter: none;
+        }
+    }
+    dialog:not([open])::backdrop { /* closing */
+        background-color: transparent;
+        backdrop-filter: none;
+    }
+}
+
+/* Task Icons */
+.task-icon {
+    height: 1.5em;
+    width: 1.5em;
+}
+body.light-mode img.icon-filter {
+    filter: brightness(0) invert(0);
+}
+body:not(.light-mode) img.icon-filter {
+    filter: brightness(0) invert(1);
+}
+
+.menu-title .task-icon {
+    /* height: 1em;
+    width: 1em; */
+    display: inline;
+    margin-right: 0.35em;
+    vertical-align: bottom;
+}
+.menu-title .task-icon[src=""] {
+    display: none;
+    margin: 0;
+}
+
+/* Collapsible Stuff */
+.task-info-expander,
+.task-expander {
+    display: grid;
+    grid-template-rows: 1fr;
+    overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .task-info-expander {
+        transition: grid-template-rows 0.2s; /* https://css-tricks.com/css-grid-can-do-auto-height-transitions/ */
+    }
+}
+.task-item .checked .task-info-expander {
+    grid-template-rows: 0fr;
+}
+.task-info-expander > div,
+.task-expander > div {
+    min-height: 0;
+}
+
+/* Cycles */
+.current-cycle {
+    font-size: 90%;
+    color: color-mix(in hsl, var(--text-label) 50%, var(--text-secondary) 50%);
+    margin-left: 0.5em;
+    text-indent: calc(var(--current-cycle-svg-size) + var(--task-info-expander-svg-mr)) hanging;
+}
+.cycle-icon {
+    height: 1.25em;
+    width: 1.25em;
+    display: inline;
+    vertical-align: text-bottom;
+    margin: 0 0.25em;
+}
+.current-cycle span:last-of-type {
+    margin-right: 1em;
+}
+
+/* Cycle Schedule */
+.more-info-btn {
+    display: inline-block;
+    padding: 0 0.375em;
+    border-radius: 0.375rem;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    border: 1px solid var(--theme-toggle-border);
+    background-color: transparent;
+    font-size: 75%;
+    vertical-align: text-bottom;
+}
+.more-info-btn:hover {
+    background-color: var(--theme-toggle-hover-bg);
+    border-color: var(--theme-toggle-hover-border);
+    color: var(--text-label);
+}
+
+#cycle-schedule,
+#more-info {
+    table {
+        margin: auto;
+    }
+    thead {
+        font-weight: 700;
+        font-size: 1.0625rem;
+        text-decoration: underline var(--menu-panel-border) 1px;
+        text-underline-offset: 0.25em;
+    }
+    th::before,
+    th::after {
+        content: "\00a0\00a0\00a0\00a0"; /* some no-break spaces added so the underline extends a bit on both sides */
+    }
+    :is(th, td):not(:last-child) {
+        padding-right: 1em;
+    }
+    td {
+        vertical-align: top;
+    }
+    th,
+    td {
+        text-align: center;
+    }
+    td:has(.cycle-icon) {
+        text-align: left;
+    }
+}
+
+#cycle-schedule {
+    tbody tr:first-child {
+        font-weight: 600;
+    }
+    .cycle-repeats {
+        font-size: 75%;
+        color: var(--text-muted);
+        text-align: center;
+    }
+}
+
+/* More Info */
+#more-info {
+    p:not(:last-child, :has(+ :is(ul, table))),
+    table {
+        margin-bottom: 1em;
+    }
+    ul {
+        list-style: "\2212   " outside;
+        padding-left: 2em;
+    }
+    a {
+        color: var(--link-color);
+        text-decoration: underline;
+        transition: color 0.2s ease;
+    }
+    a:hover {
+        color: var(--link-hover-color);
+    }
+}
+
+.inline-icon {
+    height: 1em;
+    width: 1em;
+    display: inline;
+    vertical-align: -10%;
+    margin: 0 0.125em;
+}
+
+/* Info Line */
+.info-line {
+    font-size: 75%;
+    color: var(--text-secondary);
+    margin-left: 0.5em;
+}
+.info-line > span:not(:last-of-type)::after {
+    content: "|";
+    margin: 0 0.5em;
+}
+.info-line > span > span { /* stylelint-disable-line no-descending-specificity -- the complained-about selector cannot match the same element as this */
+    /* keep the info line icon on the same line as the first word of the info line item.
+     * e.g.: {prereq_icon}[NO_BREAK]Mastery[BREAK_OK]Rank[BREAK_OK]3 */
+    white-space: nowrap;
+}
+.task-info-expander svg {
+    margin-right: var(--task-info-expander-svg-mr);
+    display: inline;
+    vertical-align: text-bottom;
+}
+.info-line svg path {
+    fill: var(--text-secondary);
+}
+
+/* Hidden task animation */
+.task-expander:has(> .task-item.hidden-task) {
+    grid-template-rows: 0fr;
+}
+.task-expander > .task-item.hidden-task {
+    margin: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .task-expander {
+        transition: grid-template-rows 0.2s;
+    }
+    .task-expander > .task-item {
+        transition: margin 0.2s;
+    }
+}
+
+/* Hide completed tasks */
+body.hide-completed-tasks .task-expander:has(> .task-item > .checked),
+body.hide-completed-tasks .task-expander:has(> .parent-task-container > .parent-task-header > .checked) {
+    grid-template-rows: 0fr;
+    @media (prefers-reduced-motion: no-preference) {
+        transition: grid-template-rows 0.2s 5s;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        transition: grid-template-rows 0s 5s;
+    }
+
+    &::after {
+        background-color: color(from var(--checkbox-checked-bg) srgb r g b / 25%);
+        width: 0;
+    }
+}
+body.hide-completed-tasks .task-expander > .task-item:has(> .checked) {
+    margin: 0;
+    @media (prefers-reduced-motion: no-preference) {
+        transition: margin 0.2s 5s;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        transition: margin 0s 5s;
+    }
+}
+/* countdown bar */
+.task-expander { /* stylelint-disable-line no-descending-specificity -- better to group blocks by function than split them up by specificity */
+    position: relative;
+}
+.task-expander::after {
+    position: absolute;
+    top: 0.125rem;
+    left: 1.75rem;
+    width: 100%;
+    height: 0.25rem;
+    border-radius: 0.125rem;
+    background-color: transparent;
+    content: "";
+    z-index: -1;
+    transition: width 5s linear;
+}
+
+/* List stats */
+.list-stats {
+    color: var(--text-secondary);
+    font-size: 85%;
+    display: grid;
+    grid-template-rows: 0fr;
+}
+.list-stats > div {
+    overflow: hidden;
+    display: flex;
+    margin-bottom: 0.5em;
+}
+body.hide-completed-tasks .list-stats:has(> div > button[data-count]:not([data-count="0"])), /* with autohide, show when any stat is nonzero */
+body:not(.hide-completed-tasks) .list-stats:has(> div > button:not(.stats-completed)[data-count]:not([data-count="0"])) /* without autohide, show when any stat except completed is nonzero */ {
+    grid-template-rows: 1fr;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .list-stats { transition: grid-template-rows 0.2s; }
+}
+.list-stats > div > button[data-count="0"], /* hide stat when equal to 0 */
+body:not(.hide-completed-tasks) .list-stats .stats-completed /* hide completed when autohide is off */ {
+    display: none;
+}
+.list-stats button {
+    border: 1px solid var(--theme-toggle-border);
+    border-radius: 0.375rem;
+    padding: 0 0.375em;
+    margin-right: 1em;
+    display: flex;
+    align-items: center;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    &:hover {
+        background-color: var(--theme-toggle-hover-bg);
+        border-color: var(--theme-toggle-hover-border);
+        color: var(--text-label);
+    }
+    svg {
+        margin-bottom: 0.1em;
+        margin-right: 0.25em;
+        width: 1em;
+        height: 1em;
+    }
+}
+
+.incomplete-count {
+    font-size: 65%;
+    font-weight: 600;
+    background-color: var(--text-header);
+    color: var(--bg-content);
+    border-radius: 1em;
+    display: grid;
+    padding: 0;
+    margin: 0;
+    grid-template-columns: 0fr;
+    transform: scale(0, 0);
+    opacity: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    & > div {
+        min-width: 0;
+    }
+    .parent-task-header[aria-expanded="false"] &:not([data-count="0"]) {
+        grid-template-columns: 1fr;
+        transform: scale(1, 1);
+        opacity: 1;
+        padding: 0 0.4em;
+        margin-left: 0.25em;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        transition:
+            grid-template-columns 0.2s ease,
+            transform 0.2s ease,
+            opacity 0.2s ease,
+            padding 0.2s ease,
+            margin 0.2s ease;
+    }
+}
+
+#hidden-tasklist {
+    ul {
+        list-style: none;
+        padding: 0;
+    }
+    ul button {
+        width: 1.25rem;
+        height: 1.25rem;
+        margin: 0.125rem 0.5rem 0.125rem 0;
+        border: 0;
+        color: var(--text-muted);
+        transition: color 0.2s ease;
+        &:hover {
+            color: var(--text-secondary);
+        }
+    }
+    .task-title {
+        cursor: default;
+    }
+    ul.skipped button svg {
+        transform: scale(-1, 1);
+    }
+}

@@ -1,0 +1,53 @@
+name: Update Drop Tables
+
+# Downloads DE's drop tables once a day, converts them to sources/data/drops.json,
+# commits only if the data actually changed, then redeploys the site.
+on:
+  schedule:
+    - cron: '0 6 * * *' # daily, 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Download and parse drop tables
+        run: node scripts/update-drops.mjs
+
+      - name: Commit if changed
+        id: commit
+        run: |
+          if git diff --quiet -- sources/data/drops.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Drop data unchanged."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add sources/data/drops.json
+            git commit -m "Update drop tables"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Pushes made with GITHUB_TOKEN don't trigger other workflows, so deploy explicitly.
+  deploy:
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    uses: ./.github/workflows/pages-deploy.yml
+    with:
+      ref: ${{ github.ref_name }}

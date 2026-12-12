@@ -1,0 +1,234 @@
+/* --- Drop Chance Search additions --- */
+
+/* critical.css and style.css are copied unchanged from Task Checklist.
+   Everything here uses Task Checklist's theme variables so both themes match. */
+
+body {
+    --row-alt-bg: rgb(255 255 255 / 4%);
+    --mark-bg: rgb(214 176 110 / 35%);
+    --rarity-common: #cd8f52;
+    --rarity-uncommon: #c8cdd6;
+    --rarity-rare: #e3c159;
+    --rarity-legendary: #e9e6ff;
+    --rarity-ultra-rare: #b98cff;
+}
+
+body.light-mode {
+    --row-alt-bg: rgb(0 0 0 / 3%);
+    --mark-bg: rgb(214 176 110 / 45%);
+    --rarity-common: #94561c;
+    --rarity-uncommon: #4b5563;
+    --rarity-rare: #795d2d;
+    --rarity-legendary: #5b4bb5;
+    --rarity-ultra-rare: #7a3fd1;
+}
+
+/* Hidden buttons stay hidden even though #show-more sets display: block */
+#show-more[hidden],
+#search-clear[hidden] {
+    display: none;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* --- Options menu: same colors as Task Checklist's Reset Daily / Reset Weekly buttons --- */
+/* stylelint-disable declaration-block-single-line-max-declarations, @stylistic/block-opening-brace-space-before */
+#expand-all-button        { background-color: #3b82f6; border-color: #3b82f6; color: white; }
+#expand-all-button:hover  { background-color: #2563eb; border-color: #2563eb; color: white; }
+#collapse-all-button       { background-color: #14b8a6; border-color: #14b8a6; color: white; }
+#collapse-all-button:hover { background-color: #0d9488; border-color: #0d9488; color: white; }
+/* stylelint-enable declaration-block-single-line-max-declarations, @stylistic/block-opening-brace-space-before */
+
+/* --- Search --- */
+.search-wrapper {
+    position: relative;
+    margin-bottom: 0.5rem;
+}
+
+#search-input {
+    width: 100%;
+    padding: 0.5rem 2.5rem 0.5rem 0.75rem;
+    color: var(--text-label);
+    background-color: var(--checkbox-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 0.375rem;
+    transition: border-color 0.2s ease;
+}
+
+#search-input::placeholder {
+    color: var(--text-muted);
+}
+
+#search-input:focus {
+    outline: none;
+    border-color: var(--text-header);
+}
+
+#search-input:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+#search-input::-webkit-search-cancel-button {
+    appearance: none;
+}
+
+#search-clear {
+    position: absolute;
+    top: 50%;
+    right: 0.5rem;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--menu-close-btn-color);
+    opacity: 0.7;
+}
+
+#search-clear:hover {
+    opacity: 1;
+    color: var(--menu-close-btn-hover-color);
+}
+
+#result-summary {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+}
+
+/* --- Sections (header look comes from Task Checklist's #checklist-container h2) --- */
+#checklist-container > section {
+    margin-bottom: 1rem;
+}
+
+.section-content > div {
+    padding-top: 0.5rem;
+}
+
+/* --- Drop tables --- */
+.drop-group {
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.375rem;
+    overflow: hidden;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 160px;
+}
+
+.group-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+    padding: 0.375rem 0.75rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.group-name {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--text-label);
+}
+
+.group-note {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.drop-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    color: var(--text-label);
+}
+
+.drop-table td {
+    padding: 0.25rem 0.75rem;
+    vertical-align: top;
+}
+
+.drop-table .sub-row td {
+    padding-top: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-header);
+}
+
+/* Striped rows. Comes after the rules above (no-descending-specificity) and skips rotation/stage headings. */
+.drop-table tr:nth-child(even):not(.sub-row) td {
+    background-color: var(--row-alt-bg);
+}
+
+.drop-table .col-name {
+    width: 100%;
+}
+
+.drop-table .col-extra {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.drop-table .col-rarity {
+    font-size: 0.8125rem;
+    white-space: nowrap;
+}
+
+.drop-table .col-chance {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* stylelint-disable @stylistic/block-opening-brace-space-before */
+.rarity-common     { color: var(--rarity-common); }
+.rarity-uncommon   { color: var(--rarity-uncommon); }
+.rarity-rare       { color: var(--rarity-rare); }
+.rarity-legendary  { color: var(--rarity-legendary); }
+.rarity-ultra-rare { color: var(--rarity-ultra-rare); }
+/* stylelint-enable @stylistic/block-opening-brace-space-before */
+
+mark {
+    color: inherit;
+    background-color: var(--mark-bg);
+    border-radius: 0.125rem;
+    padding: 0 0.0625rem;
+}
+
+.empty-state {
+    padding: 2rem 0.75rem;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+#show-more {
+    display: block;
+    margin: 0 auto 1rem;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.875rem;
+    color: var(--theme-toggle-color);
+}
+
+@media (width < 30rem) {
+    .drop-table td {
+        padding: 0.25rem 0.5rem;
+    }
+
+    .drop-table .col-extra {
+        display: none;
+    }
+}
