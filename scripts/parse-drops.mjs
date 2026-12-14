@@ -48,7 +48,14 @@ export function decodeEntities(text) {
 }
 
 export function cleanText(html) {
-  return decodeEntities(html.replace(/<[^>]*>/g, ''))
+  let stripped = html;
+  let previous;
+  do {
+    previous = stripped;
+    stripped = stripped.replace(/<[^>]*>/g, '');
+  } while (stripped !== previous);
+
+  return decodeEntities(stripped)
     .replace(/\s+/g, ' ')
     .trim();
 }
