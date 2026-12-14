@@ -3,6 +3,7 @@ name: Bug report
 about: Create a report to help us improve the app
 title: '[Bug]'
 labels: 'bug'
+type: 'Bug'
 assignees: HelpfulSoft1207
 
 ---

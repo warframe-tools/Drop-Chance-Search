@@ -4,14 +4,13 @@
 
 Have feedback or have an idea for a new feature? Please use **GitHub Discussions**!
 
-1.  **Go to Discussions:** Navigate to the [Discussions](https://github.com/warframe-tools/Drop-Chance-Search/discussions) tab of this repository.
-2.  **Choose a Category:** Select the most appropriate category (e.g., "Ideas" for feature requests, "Q&A" for questions, "General" for feedback, or create a new discussion if unsure).
-3.  **Start Discussion:** Click "New discussion".
-4.  **Describe:**
+1.  **Go to Discussions:** Navigate to the [Issues](https://github.com/warframe-tools/Drop-Chance-Search/issues) tab of this repository.
+2.  **New Issue:** Click on *New Issue* and choose *Feature Request* from the list.
+3.  **Describe:**
     * Provide a clear and concise title.
     * **For Features:** Explain the feature clearly and why it would be useful.
     * **For Feedback:** Share your thoughts!
-5.  **Submit:** Click "Start discussion".
+4.  **Submit:** Click "Create".
 
 ## Reporting Issues (Bugs)
 
