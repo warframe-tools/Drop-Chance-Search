@@ -1,7 +1,12 @@
 name: Update Drop Tables
 
-# Downloads DE's drop tables once a day, converts them to sources/data/drops.json,
-# commits only if the data actually changed, then redeploys the site.
+# Downloads DE's drop tables once a day and converts them to sources/data/drops.json.
+# If the data changed: bumps the minor version (v1.0 -> v1.1, v2.0 -> v2.1),
+# commits, creates a GitHub release with the offline HTML attached, then deploys Pages.
+#
+# Releases and pushes made with GITHUB_TOKEN don't trigger other workflows, so
+# pages-deploy.yml and release-assets.yml won't run on their own for these releases.
+# This workflow builds the release file itself and calls pages-deploy.yml directly.
 on:
   schedule:
     - cron: '0 6 * * *' # daily, 06:00 UTC
@@ -12,11 +17,17 @@ permissions:
   pages: write
   id-token: write
 
+# Never run two updates at once (they would both try to create the same version).
+concurrency:
+  group: update-drops
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
     outputs:
-      changed: ${{ steps.commit.outputs.changed }}
+      changed: ${{ steps.check.outputs.changed }}
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -25,29 +36,134 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: '24'
+          cache: 'npm'
 
       - name: Download and parse drop tables
         run: node scripts/update-drops.mjs
 
-      - name: Commit if changed
-        id: commit
+      - name: Check for changes
+        id: check
         run: |
           if git diff --quiet -- sources/data/drops.json; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "Drop data unchanged."
           else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add sources/data/drops.json
-            git commit -m "Update drop tables"
-            git push
             echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Drop data changed."
           fi
 
-  # Pushes made with GITHUB_TOKEN don't trigger other workflows, so deploy explicitly.
+      - name: Work out next version
+        id: version
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Highest existing release (not just the newest), e.g. v1.9 < v1.10
+          PREV=$(gh release list --exclude-drafts --limit 100 --json tagName --jq '.[].tagName' \
+            | grep -E '^v?[0-9]+\.[0-9]+' | sort -V | tail -n 1 || true)
+
+          if [ -z "$PREV" ]; then
+            echo "::error::No previous release found. Publish a release (e.g. v1.0) first."
+            exit 1
+          fi
+
+          PREFIX=""
+          case "$PREV" in v*) PREFIX="v" ;; esac
+          MAJOR=$(echo "$PREV" | sed -E 's/^v?([0-9]+)\.([0-9]+).*/\1/')
+          MINOR=$(echo "$PREV" | sed -E 's/^v?([0-9]+)\.([0-9]+).*/\2/')
+          MINOR=$((MINOR + 1))
+
+          # Skip any version whose tag already exists
+          while git ls-remote --exit-code --tags origin "refs/tags/${PREFIX}${MAJOR}.${MINOR}" > /dev/null; do
+            MINOR=$((MINOR + 1))
+          done
+
+          TAG="${PREFIX}${MAJOR}.${MINOR}"
+          echo "prev=$PREV" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "display=${MAJOR}.${MINOR}" >> "$GITHUB_OUTPUT"
+          echo "semver=${MAJOR}.${MINOR}.0" >> "$GITHUB_OUTPUT"
+          echo "Previous release: $PREV -> New release: $TAG"
+
+      - name: Bump version numbers
+        if: steps.check.outputs.changed == 'true'
+        env:
+          DISPLAY_VERSION: ${{ steps.version.outputs.display }}
+          SEMVER: ${{ steps.version.outputs.semver }}
+        run: |
+          # package.json needs a full x.y.z version for npm
+          npm version "$SEMVER" --no-git-tag-version --allow-same-version
+
+          # Footer "App Version" shows the release number (e.g. 1.1)
+          sed -i -E "s/^export const APP_VERSION = \"[^\"]*\";/export const APP_VERSION = \"${DISPLAY_VERSION}\";/" sources/js/app.js
+          if ! grep -q "APP_VERSION = \"${DISPLAY_VERSION}\"" sources/js/app.js; then
+            echo "::error::Could not update APP_VERSION in sources/js/app.js"
+            exit 1
+          fi
+
+      - name: Commit and push
+        id: commit
+        if: steps.check.outputs.changed == 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sources/data/drops.json package.json package-lock.json sources/js/app.js
+          git commit -m "Update drop tables (${TAG})"
+          git push
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Build offline release file
+        if: steps.check.outputs.changed == 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          npm ci
+          npm run build-release
+          mv release/index.html "release/Drop-Chance-Search-${TAG}.html"
+
+      - name: Create release
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          PREV: ${{ steps.version.outputs.prev }}
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          LAST_UPDATE=$(node -p "require('./sources/data/drops.json').lastUpdate || 'unknown'")
+
+          cat > release-notes.md <<EOF
+          ## Whats New
+
+          * Drop tables updated to Digital Extremes' **${LAST_UPDATE}** update.
+
+          ## For Download Users (Running Locally via \`file:///\`)
+
+          For the best local experience without needing to run a local server:
+          1. Download the **\`Drop-Chance-Search-${TAG}.html\`**
+          2. Open the file in your favorite browser.
+             * The drop data is built into the file and will not update on its own. Download a newer release to get newer drop tables.
+
+          **Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${PREV}...${TAG}
+          EOF
+
+          # Remove the YAML indentation from the notes
+          sed -i 's/^          //' release-notes.md
+
+          gh release create "$TAG" "release/Drop-Chance-Search-${TAG}.html" \
+            --target "$SHA" \
+            --title "$TAG" \
+            --notes-file release-notes.md
+
+  # The release above doesn't trigger pages-deploy.yml (GITHUB_TOKEN limitation), so deploy explicitly.
   deploy:
     needs: update
     if: needs.update.outputs.changed == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     uses: ./.github/workflows/pages-deploy.yml
     with:
-      ref: ${{ github.ref_name }}
+      ref: ${{ needs.update.outputs.tag }}
