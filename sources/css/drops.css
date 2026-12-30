@@ -41,12 +41,12 @@ body.light-mode {
 }
 
 /* --- Options menu: same colors as Task Checklist's Reset Daily / Reset Weekly buttons --- */
-/* stylelint-disable declaration-block-single-line-max-declarations, @stylistic/block-opening-brace-space-before */
+/* stylelint-disable @stylistic/declaration-block-single-line-max-declarations, @stylistic/block-opening-brace-space-before */
 #expand-all-button        { background-color: #3b82f6; border-color: #3b82f6; color: white; }
 #expand-all-button:hover  { background-color: #2563eb; border-color: #2563eb; color: white; }
 #collapse-all-button       { background-color: #14b8a6; border-color: #14b8a6; color: white; }
 #collapse-all-button:hover { background-color: #0d9488; border-color: #0d9488; color: white; }
-/* stylelint-enable declaration-block-single-line-max-declarations, @stylistic/block-opening-brace-space-before */
+/* stylelint-enable @stylistic/declaration-block-single-line-max-declarations, @stylistic/block-opening-brace-space-before */
 
 /* --- Search --- */
 .search-wrapper {
@@ -207,6 +207,149 @@ mark {
     background-color: var(--mark-bg);
     border-radius: 0.125rem;
     padding: 0 0.0625rem;
+}
+
+/* --- Exact item card --- */
+.item-card {
+    margin-bottom: 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.375rem;
+    overflow: hidden;
+}
+
+.item-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+    padding: 0.625rem 0.75rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.item-name {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: none;
+    cursor: default;
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--text-label);
+}
+
+.item-title {
+    display: inline;
+}
+
+.item-header .item-name:hover {
+    background-color: transparent;
+}
+
+.item-rarity {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    margin-left: 0.25rem;
+}
+
+.item-overall {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    white-space: nowrap;
+}
+
+.item-overall-label {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.item-overall-value {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-header);
+    font-variant-numeric: tabular-nums;
+}
+
+.item-table th {
+    padding: 0.375rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-align: left;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.item-table th:nth-last-child(-n+2) {
+    text-align: right;
+}
+
+.item-table .group-note {
+    margin-left: 0.5rem;
+}
+
+/* --- Clickable item/source names --- */
+.name-link {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.name-link:hover,
+.name-link:focus-visible {
+    color: var(--text-header);
+    text-decoration: underline;
+}
+
+.item-wiki-link {
+    display: inline-flex;
+    margin-left: 0.25rem;
+    color: var(--text-secondary);
+    vertical-align: middle;
+}
+
+.item-wiki-link svg {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+.item-wiki-link:hover,
+.item-wiki-link:focus-visible {
+    color: var(--text-header);
+}
+
+.group-name .item-wiki-link {
+    margin-left: 0.375rem;
+}
+
+.group-name .item-wiki-link svg,
+.item-table .item-wiki-link svg {
+    width: 0.9375rem;
+    height: 0.9375rem;
+}
+
+.drop-table .col-name .item-wiki-link {
+    margin-left: 0.375rem;
+}
+
+.drop-table .col-name .item-wiki-link svg {
+    width: 0.8125rem;
+    height: 0.8125rem;
+    vertical-align: -0.125em;
+}
+
+.item-caption {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border-color);
 }
 
 .empty-state {

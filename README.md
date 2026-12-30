@@ -23,6 +23,9 @@ The drop tables are imported into the project ahead of time, so searches run ent
     * Matches search item names, mission/source names, rotations, bounty stages, and rarities.
     * Matching text is highlighted.
     * Large result sets load in pages with a "Show more results" button.
+* **Exact Item Card:** Searching a full item name (e.g. `Caustic Severity`) shows one card for that item: its overall drop chance, then every source with its chance and the effective chance (source drop chance × row chance). Partial matches and non-item queries fall back to the normal table results.
+* **Clickable Names:** Item and source names in result tables are buttons — clicking one fills the search box with that name and jumps to its results (e.g. a mod name → its item card, an enemy → its drop tables).
+* **Wiki Link:** The item card's title, mission tables and mission sources have an external-link arrow that opens the Warframe Wiki page in a new tab (item name for items, node name for missions, e.g. `Mercury/Apollodorus (Survival)` → `Apollodorus`). Arrows appear only for pages the wiki actually has: the daily update checks every candidate against the wiki and stores the result in `drops.json`, so pageless entries (Railjack `Mk I–IV` parts, sigils, scenes, sortie `Return:` payouts…) get no arrow.
 * **Browse Mode:** With no search, every drop table category (Missions, Relics, Bounties, Mod Drops by Source, etc.) is shown as a collapsible section.
     * **Collapsible Sections:** Each category can be expanded or collapsed. Expanded sections are remembered.
 * **Drop Table Details:**

@@ -1,5 +1,5 @@
 // --- sources/js/app.js ---
-import { buildIndex, search, highlight, escapeHtml, rarityClass, formatChance } from "./search.js";
+import { buildIndex, search, findItemCard, wikiPageName, wikiItemName, wikiUrl, highlight, escapeHtml, rarityClass, formatChance } from "./search.js";
 import * as svgIcons from "./icons.js";
 
 // --- Configuration ---
@@ -12,7 +12,7 @@ const dailyBackgroundImageIds = [
     "bg-image-4",
 ];
 
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "2.0";
 const GIT_COMMIT_HASH_LONG = import.meta.env.VITE_GIT_COMMIT_HASH || "";
 const GIT_COMMIT_HASH = GIT_COMMIT_HASH_LONG.slice(0, 7);
 const THEME_STORAGE_KEY = "warframeChecklistTheme"; // shared with Task Checklist
@@ -32,6 +32,7 @@ let currentTheme = "dark";
 let dropIndex = { sections: [] };
 let totalRowCount = 0;
 let currentResult = null; // null = browsing (no search)
+let showingItemCard = false; // exact item name card instead of browse/search sections
 let renderedGroupCount = 0;
 let debounceTimer;
 let expandedSections = new Set();
@@ -158,7 +159,7 @@ function plural(n, one, many = `${one}s`) {
 }
 
 // --- Rendering ---
-function renderRows(rows, terms) {
+function renderRows(rows, terms, isMission) {
     let html = "";
     let lastSub = null;
     for (const [sub, name, rarity, chance, extra] of rows) {
@@ -167,8 +168,10 @@ function renderRows(rows, terms) {
         }
         lastSub = sub;
         const extraCell = extra ? `Source chance ${escapeHtml(extra)}` : "";
+        const nameCell = `<button class="name-link" type="button" data-search="${escapeHtml(name)}">${highlight(name, terms)}</button>`
+            + rowWikiLink(name, isMission);
         html += "<tr>"
-            + `<td class="col-name">${highlight(name, terms)}</td>`
+            + `<td class="col-name">${nameCell}</td>`
             + `<td class="col-extra">${extraCell}</td>`
             + `<td class="col-rarity ${rarityClass(rarity)}">${highlight(rarity, terms)}</td>`
             + `<td class="col-chance">${formatChance(chance)}</td>`
@@ -177,11 +180,55 @@ function renderRows(rows, terms) {
     return html;
 }
 
-function renderGroup(group, terms) {
+/** Arrow link that opens a Warframe Wiki page in a new tab. */
+function wikiLink(pageName, label) {
+    return `<a class="item-wiki-link" href="${wikiUrl(pageName)}" target="_blank" rel="noopener noreferrer"`
+        + ` aria-label="${escapeHtml(label || pageName)} on the Warframe Wiki" title="Open on the Warframe Wiki">`
+        + `${svgIcons.externalLinkIcon}</a>`;
+}
+
+/** The canonical wiki page for a name, or "" when the wiki has no such page. */
+function wikiPageFor(pageName) {
+    return dropIndex.wikiPages[pageName] || "";
+}
+
+/** Arrow link when (and only when) the wiki has that page. */
+function wikiLinkIfExists(pageName, label) {
+    const page = wikiPageFor(pageName);
+    return page ? wikiLink(page, label) : "";
+}
+
+/** Arrow link for a mission table's group title, only when the name looks like "Planet/Node (Type)". */
+function groupWikiLink(groupName) {
+    if (!groupName.includes("/") || !/\)\s*(Extra)?$/.test(groupName)) {
+        return "";
+    }
+    const page = wikiPageName(groupName);
+    return page ? wikiLinkIfExists(page, page) : "";
+}
+
+/** Item-card source rows: missions link to their node page, anything else (enemy, item) to its own name. */
+function sourceWikiLink(sourceName) {
+    return groupWikiLink(sourceName)
+        || wikiLinkIfExists(wikiItemName(sourceName), wikiItemName(sourceName));
+}
+
+/** Arrow link for a drop table row's item name: missions use the node page, items the base item page. */
+function rowWikiLink(itemName, isMission) {
+    if (isMission && itemName.includes("/")) {
+        return groupWikiLink(itemName);
+    }
+    const base = wikiItemName(itemName);
+    return wikiLinkIfExists(base, base);
+}
+
+function renderGroup(group, terms, sectionId) {
     const note = group.note ? `<span class="group-note">${escapeHtml(group.note)}</span>` : "";
+    const isMission = sectionId === "missionRewards";
+    const wiki = isMission ? groupWikiLink(group.name) : "";
     return "<div class=\"drop-group\">"
-        + `<div class="group-header"><h3 class="group-name">${highlight(group.name, terms)}</h3>${note}</div>`
-        + `<table class="drop-table"><tbody>${renderRows(group.rows, terms)}</tbody></table>`
+        + `<div class="group-header"><h3 class="group-name">${highlight(group.name, terms)}${wiki}</h3>${note}</div>`
+        + `<table class="drop-table"><tbody>${renderRows(group.rows, terms, isMission)}</tbody></table>`
         + "</div>";
 }
 
@@ -210,12 +257,13 @@ function fillBrowseSection(sectionElement) {
     if (body.dataset.rendered === "true") { return; }
     const section = dropIndex.sections.find((s) => s.id === sectionElement.dataset.sectionId);
     if (!section) { return; }
-    body.innerHTML = section.groups.map((g) => renderGroup(g, [])).join("");
+    body.innerHTML = section.groups.map((g) => renderGroup(g, [], section.id)).join("");
     body.dataset.rendered = "true";
 }
 
 function renderBrowse() {
     currentResult = null;
+    showingItemCard = false;
     showMoreButton.hidden = true;
     container.innerHTML = "";
 
@@ -235,6 +283,56 @@ function renderBrowse() {
     container.appendChild(fragment);
     resultSummary.textContent = `Showing all ${dropIndex.sections.length} drop table categories `
         + `(${totalRowCount.toLocaleString()} drops). Expand a category or start typing to search.`;
+}
+
+/** Search view: exact item name -> one card with the item, overall chance and every source. */
+function renderItemCard(item, terms) {
+    container.innerHTML = "";
+    showMoreButton.hidden = true;
+
+    const rarity = item.rarity
+        ? ` <span class="item-rarity ${rarityClass(item.rarity)}">${escapeHtml(item.rarity)}</span>`
+        : "";
+    const overall = item.overall === null ? "—" : formatChance(item.overall);
+    const title = `<span class="item-title">${highlight(item.name, terms)}${rarity}</span>`
+        + (item.wikiPage ? wikiLink(item.wikiPage, item.name) : "");
+
+    // A note like "Mod Drop Chance: 6.00%" is shown once per source group.
+    let rows = "";
+    let lastSub = null;
+    let lastSource = null;
+    for (const entry of item.entries) {
+        if (entry.sub && entry.sub !== lastSub) {
+            rows += `<tr class="sub-row"><td colspan="4">${highlight(entry.sub, terms)}</td></tr>`;
+        }
+        lastSub = entry.sub;
+        const showSource = entry.source !== lastSource;
+        lastSource = entry.source;
+        const note = entry.note && showSource ? `<span class="group-note">${escapeHtml(entry.note)}</span>` : "";
+        const wiki = showSource ? sourceWikiLink(entry.source) : "";
+        const source = showSource
+            ? `<button class="name-link" type="button" data-search="${escapeHtml(entry.source)}">${highlight(entry.source, terms)}</button>${wiki}`
+            : "";
+        rows += "<tr>"
+            + `<td class="col-name">${source}${note}</td>`
+            + `<td class="col-rarity ${rarityClass(entry.rarity)}">${highlight(entry.rarity, terms)}</td>`
+            + `<td class="col-chance">${formatChance(entry.chance)}</td>`
+            + `<td class="col-chance">${formatChance(entry.effective)}</td>`
+            + "</tr>";
+    }
+
+    container.innerHTML = `<div class="item-card">`
+        + `<div class="item-header">`
+        + `<h2 class="item-name">${title}</h2>`
+        + `<div class="item-overall"><span class="item-overall-label">Overall drop chance</span>`
+        + `<span class="item-overall-value">${overall}</span></div>`
+        + "</div>"
+        + `<table class="drop-table item-table"><thead><tr>`
+        + "<th>Source</th><th>Rarity</th><th>Chance</th><th>Effective</th>"
+        + "</tr></thead><tbody>" + rows + "</tbody></table>"
+        + `<p class="item-caption">Overall is the chance of getting the item from at least one source `
+        + `(1 − Π(1 − p)); effective multiplies the row chance by the source's drop chance.</p>`
+        + "</div>";
 }
 
 /** Search view: matching sections expanded, tables rendered a page at a time. */
@@ -257,7 +355,7 @@ function renderSearchPage() {
         }
         const from = Math.max(start - sectionStart, 0);
         const to = Math.min(end - sectionStart, section.groups.length);
-        const html = section.groups.slice(from, to).map((g) => renderGroup(g, terms)).join("");
+        const html = section.groups.slice(from, to).map((g) => renderGroup(g, terms, section.id)).join("");
         sectionElement.querySelector(".section-content > div").insertAdjacentHTML("beforeend", html);
     }
 
@@ -277,6 +375,16 @@ function runSearch() {
         return;
     }
 
+    const item = findItemCard(dropIndex, query);
+    if (item) {
+        currentResult = null;
+        showingItemCard = true;
+        resultSummary.textContent = `${plural(item.entries.length, "source")} for ${item.name}.`;
+        renderItemCard(item, result.terms);
+        return;
+    }
+
+    showingItemCard = false;
     currentResult = result;
     renderedGroupCount = 0;
     container.innerHTML = "";
@@ -293,15 +401,27 @@ function runSearch() {
     renderSearchPage();
 }
 
+/** Fills the search box with a clicked item/source name and shows its results. */
+function handleNameLinkClick(event) {
+    const link = event.target.closest(".name-link");
+    if (!link) { return; }
+    const query = link.dataset.search || "";
+    if (!query) { return; }
+    searchInput.value = query;
+    runSearch();
+    searchInput.focus();
+    container.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
 function handleSectionToggle(event) {
     const header = event.target.closest(".section-toggle");
     if (!header) { return; }
     const sectionElement = header.closest("section");
     const isExpanded = header.getAttribute("aria-expanded") === "true";
-    if (!isExpanded && !currentResult) { fillBrowseSection(sectionElement); }
+    if (!isExpanded && !currentResult && !showingItemCard) { fillBrowseSection(sectionElement); }
     setSectionExpanded(sectionElement, !isExpanded);
 
-    if (!currentResult) { // only remember browse-mode state
+    if (!currentResult && !showingItemCard) { // only remember browse-mode state
         if (isExpanded) {
             expandedSections.delete(sectionElement.dataset.sectionId);
         } else {
@@ -312,12 +432,12 @@ function handleSectionToggle(event) {
 }
 
 function setAllSections(expanded) {
-    if (!currentResult) {
+    if (!currentResult && !showingItemCard) {
         expandedSections = expanded ? new Set(dropIndex.sections.map((s) => s.id)) : new Set();
         saveExpandedSections();
     }
     container.querySelectorAll("section").forEach((sectionElement) => {
-        if (expanded && !currentResult) { fillBrowseSection(sectionElement); }
+        if (expanded && !currentResult && !showingItemCard) { fillBrowseSection(sectionElement); }
         setSectionExpanded(sectionElement, expanded);
     });
     optionsMenu.close();
@@ -356,6 +476,7 @@ export async function loadAndInitializeApp() {
     errorCloseButton?.addEventListener("click", hideError);
     errorCopyButton?.addEventListener("click", copyErrorToClipboard);
     container.addEventListener("click", handleSectionToggle);
+    container.addEventListener("click", handleNameLinkClick);
     showMoreButton.addEventListener("click", () => { if (currentResult) { renderSearchPage(); } });
 
     searchInput.addEventListener("input", () => {

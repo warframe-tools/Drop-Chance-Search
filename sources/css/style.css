@@ -253,7 +253,7 @@ input[type="checkbox"]:indeterminate::after {
     cursor: pointer;
     line-height: 1.5;
 }
-/* Specific Button Colors (Default State) */ /* stylelint-disable declaration-block-single-line-max-declarations, @stylistic/block-opening-brace-space-before */
+/* Specific Button Colors (Default State) */ /* stylelint-disable @stylistic/declaration-block-single-line-max-declarations, @stylistic/block-opening-brace-space-before */
 #reset-daily-button:not(.confirming)        { background-color: #3b82f6; border-color: #3b82f6; color: white; }
 #reset-daily-button:not(.confirming):hover  { background-color: #2563eb; border-color: #2563eb; color: white; }
 #reset-weekly-button:not(.confirming)       { background-color: #14b8a6; border-color: #14b8a6; color: white; }
@@ -262,7 +262,7 @@ input[type="checkbox"]:indeterminate::after {
 #reset-button:not(.confirming):hover        { background-color: #dc2626; border-color: #dc2626; color: white; }
 #unhide-tasks-button:not(.confirming)       { background-color: #8b5cf6; border-color: #8b5cf6; color: white; }
 #unhide-tasks-button:not(.confirming):hover { background-color: #7c3aed; border-color: #7c3aed; color: white; }
-/* stylelint-enable declaration-block-single-line-max-declarations, @stylistic/block-opening-brace-space-before */
+/* stylelint-enable @stylistic/declaration-block-single-line-max-declarations, @stylistic/block-opening-brace-space-before */
 
 /* Confirmation State Styling (Applies to all reset buttons) */
 .menu-btn.confirming {

@@ -18,9 +18,11 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { parseDropTables, countRows } from "./parse-drops.mjs";
+import { wikiCandidateNames } from "../sources/js/search.js";
 
 export const OFFICIAL_URL = "https://www.warframe.com/droptables";
 export const FALLBACK_URL = "https://warframe-web-assets.nyc3.cdn.digitaloceanspaces.com/uploads/cms/hnfvc0o3jnfvc873njb03enrf56.html";
+const WIKI_API = "https://wiki.warframe.com/api.php";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUTPUT = path.resolve(here, "../sources/data/drops.json");
@@ -104,6 +106,76 @@ async function readExisting() {
     }
 }
 
+/**
+ * Queries the wiki for the given page names in batches of 50 and returns a map
+ * { candidate -> canonical page title } for every title that exists (following
+ * redirects, e.g. "Forma Blueprint" -> "Forma", and case fixes like
+ * "On-Lyne Cd" -> "On-Lyne CD"). Titles that have no page are left out.
+ */
+export async function lookupWikiPages(candidateNames) {
+    const pages = {};
+    for (let offset = 0; offset < candidateNames.length; offset += 50) {
+        const batch = candidateNames.slice(offset, offset + 50);
+        const url = `${WIKI_API}?action=query&format=json&redirects=1&titles=${batch.map(encodeURIComponent).join("|")}`;
+        let json = null;
+        let lastError = null;
+        for (let attempt = 0; attempt < 3 && !json; attempt++) {
+            try {
+                const response = await fetch(url, { headers: HEADERS });
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                json = await response.json();
+            } catch (err) {
+                lastError = err;
+                await new Promise((resolve) => setTimeout(resolve, 1000));
+            }
+        }
+        if (!json?.query) {
+            throw new Error(`Wiki lookup failed for batch at offset ${offset}: ${lastError || "no query in response"}`, { cause: lastError });
+        }
+        const query = json.query;
+        const foundTitles = Object.values(query.pages || {})
+            .filter((page) => page.missing === undefined)
+            .map((page) => page.title);
+        const missing = new Set(
+            Object.values(query.pages || {})
+                .filter((page) => page.missing !== undefined)
+                .map((page) => page.title),
+        );
+        // API responses rename titles before checking (normalization) and follow
+        // redirects; walk the chain to find where each candidate ended up.
+        const renamed = new Map((query.normalized || []).map((entry) => [entry.from, entry.to]));
+        const redirected = new Map((query.redirects || []).map((entry) => [entry.from, entry.to]));
+        for (const candidate of batch) {
+            let title = renamed.get(candidate) || candidate;
+            const seen = new Set();
+            while (redirected.has(title) && !seen.has(title)) {
+                seen.add(title);
+                title = redirected.get(title);
+            }
+            if (!missing.has(title)) {
+                pages[candidate] = title;
+                continue;
+            }
+            // The wiki can differ from DE in letter case mid-title ("On-Lyne Cd"
+            // vs "On-lyne CD"), which is not a redirect. Match case-insensitively.
+            const titleLower = title.toLowerCase();
+            const casematch = foundTitles.find((found) => found.toLowerCase() === titleLower);
+            if (casematch) {
+                pages[candidate] = casematch;
+            }
+        }
+        await new Promise((resolve) => setTimeout(resolve, 120));
+    }
+    return pages;
+}
+
+/** Returns the previous wikiPages map, or null if the JSON has none yet. */
+function previousWikiPages(existing) {
+    return existing?.wikiPages && typeof existing.wikiPages === "object" ? existing.wikiPages : null;
+}
+
 async function main() {
     const { html, finalUrl } = await getHtml();
     const parsed = parseDropTables(html);
@@ -121,7 +193,26 @@ async function main() {
         && existing.lastUpdate === parsed.lastUpdate
         && JSON.stringify(existing.sections) === JSON.stringify(parsed.sections);
 
-    if (sameData) {
+    // Which wiki pages the arrows link to. Fresh lookup when the tables changed
+    // or the map is missing/stale (candidates changed); on lookup failure fall
+    // back to the previous map so arrows survive a hiccup.
+    let wikiPages = previousWikiPages(existing);
+    let wikiPagesNote = "kept previous";
+    if (!wikiPages || !sameData) {
+        try {
+            const candidates = wikiCandidateNames(parsed);
+            wikiPages = await lookupWikiPages(candidates);
+            wikiPagesNote = `${Object.keys(wikiPages).length} pages`;
+        } catch (err) {
+            if (!wikiPages) {
+                throw new Error(`Wiki lookup failed and no previous map exists: ${err.message}`, { cause: err });
+            }
+            console.warn(`Wiki lookup failed (${err.message}); keeping previous wikiPages.`);
+        }
+    }
+
+    const sameWikiPages = JSON.stringify(previousWikiPages(existing) || {}) === JSON.stringify(wikiPages);
+    if (sameData && sameWikiPages) {
         console.log(`No changes (DE last update: ${parsed.lastUpdate || "unknown"}).`);
         return;
     }
@@ -131,13 +222,15 @@ async function main() {
         resolvedUrl: finalUrl,
         lastUpdate: parsed.lastUpdate,
         fetchedAt: new Date().toISOString(),
+        wikiPages,
         sections: parsed.sections,
     };
 
     await writeFile(OUTPUT, JSON.stringify(output));
     console.log(
         `Wrote ${path.relative(process.cwd(), OUTPUT)}: `
-        + `${stats.sections} sections, ${stats.groups} groups, ${stats.rows} rows `
+        + `${stats.sections} sections, ${stats.groups} groups, ${stats.rows} rows, `
+        + `wiki pages ${wikiPagesNote} `
         + `(DE last update: ${parsed.lastUpdate || "unknown"}).`,
     );
 }
